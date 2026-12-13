@@ -37,10 +37,19 @@
     "clean": "rm -rf dist node_modules client/node_modules server/node_modules .turbo wrangler.toml client/.env .dev.vars",
     "format:check": "turbo format:check",
     "format:write": "turbo format:write",
-    "release": "bun cli/bin/rin.ts release"
+    "release": "bun cli/bin/rin.ts release",
+    "flaregate": "npx -y --package=github:kanchingyg/flaregate#9b204ae9cd57 flaregate",
+    "ship": "bun run --silent flaregate -- ship",
+    "verify": "bun run --silent flaregate -- verify",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "fg:check": "bun run --silent flaregate -- check"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@cloudflare/vitest-plugin": "^1.11.3",
     "turbo": "^1.13.3",
+    "vitest": "5",
     "wrangler": "4.71.0"
   }
 }

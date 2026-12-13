@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach, afterEach, mock } from "bun:test";
-import { Hono } from "hono";
+import type { Hono } from "hono";
 import { ConfigService } from "../config";
 import { setupTestApp, cleanupTestDB } from "../../../tests/fixtures";
 import type { Database } from "bun:sqlite";
@@ -200,6 +200,56 @@ describe("ConfigService", () => {
             expect(
                 data.items.some((item) => item.id === "storage" && item.status === "success"),
             ).toBe(true);
+        });
+    });
+
+    describe("GET /content-stats - Content volume summary", () => {
+        it("should require authentication to read content stats", async () => {
+            const res = await app.request("/content-stats", {
+                method: "GET",
+            });
+
+            expect(res.status).toBe(401);
+        });
+
+        it("should return content counts for admin", async () => {
+            sqlite.exec(`
+                INSERT INTO feeds (id, title, summary, content, listed, draft, top, uid)
+                VALUES
+                  (1, 'Published', '', 'body', 1, 0, 0, 1),
+                  (2, 'Draft', '', 'body', 1, 1, 0, 1),
+                  (3, 'Unlisted', '', 'body', 0, 0, 0, 1);
+                INSERT INTO comments (id, feed_id, content, approved)
+                VALUES (1, 1, 'hi', 1);
+                INSERT INTO hashtags (id, name) VALUES (1, 'rin');
+                INSERT INTO friends (id, name, avatar, url, uid, accepted)
+                VALUES (1, 'A', 'a.png', 'https://a.example', 1, 1),
+                       (2, 'B', 'b.png', 'https://b.example', 1, 0);
+                INSERT INTO moments (id, content, uid) VALUES (1, 'moment', 1);
+            `);
+
+            const res = await app.request("/content-stats", {
+                method: "GET",
+                headers: {
+                    Authorization: "Bearer mock_token_1",
+                },
+            });
+
+            expect(res.status).toBe(200);
+            const data = await res.json() as {
+                generatedAt: string;
+                feeds: { total: number; published: number; draft: number; unlisted: number };
+                comments: number;
+                hashtags: number;
+                friends: { accepted: number; pending: number };
+                moments: number;
+            };
+            expect(typeof data.generatedAt).toBe("string");
+            expect(data.feeds).toEqual({ total: 3, published: 1, draft: 1, unlisted: 1 });
+            expect(data.comments).toBe(1);
+            expect(data.hashtags).toBe(1);
+            expect(data.friends).toEqual({ accepted: 1, pending: 1 });
+            expect(data.moments).toBe(1);
         });
     });
 
