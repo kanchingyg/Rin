@@ -14,6 +14,7 @@ import {
     resolveWebhookConfig,
     splitConfigPayload,
 } from "./config-helpers";
+import { buildContentStatsResponse } from "./config-content-stats";
 import { buildHealthCheckResponse } from "./config-health";
 import { buildQueueStatusResponse, deleteQueueStatusTask, retryQueueStatusTask } from "./config-queue-status";
 import { profileAsync } from "../core/server-timing";
@@ -146,6 +147,12 @@ export function ConfigService(): Hono {
         const env = c.get('env');
 
         return c.json(await wrapTime(c, 'health_check', buildHealthCheckResponse(clientConfig, serverConfig, env)));
+    }));
+
+    // GET /config/content-stats — read-only content volume summary for admin
+    app.get('/content-stats', adminOnly(async (c: AppContext) => {
+        const db = c.get('db');
+        return c.json(await wrapTime(c, 'content_stats', buildContentStatsResponse(db)));
     }));
 
     app.get('/queue-status', adminOnly(async (c: AppContext) => {
